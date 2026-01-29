@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nghệ thuật Phản hồi - Hội thảo Lãnh đạo</title>
+    <style>
+        /* --- 1. VARIABLES & RESET --- */
+        :root {
+            --bg-dark: #050505;
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --accent-blue: #3b82f6;
+            --accent-purple: #8b5cf6;
+            --accent-teal: #14b8a6;
+            --accent-rose: #f43f5e;
+            --accent-gold: #f59e0b;
+            --glass-bg: rgba(20, 20, 20, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --font-main: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: none; /* Custom cursor */
+        }
+
+        /* --- 2. BACKGROUND EFFECTS --- */
+        .noise-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 50;
+            opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        .aurora-bg {
+            position: fixed;
+            top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle at 50% 50%, #1e1b4b 0%, #000000 60%),
+                        radial-gradient(circle at 80% 20%, rgba(59, 130, 246, 0.12) 0%, transparent 40%),
+                        radial-gradient(circle at 20% 80%, rgba(139, 92, 246, 0.12) 0%, transparent 40%);
+            z-index: -1;
+            animation: auroraMove 25s infinite alternate ease-in-out;
+        }
+
+        @keyframes auroraMove {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(-3%, -3%) scale(1.05); }
+        }
+
+        /* --- 3. CUSTOM CURSOR --- */
+        .cursor-outer {
+            position: fixed;
+            width: 40px; height: 40px;
+            border: 1px solid rgba(255,255,255,0.4);
+            border-radius: 50%;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s, background 0.3s;
+            z-index: 9999;
+            mix-blend-mode: difference;
+        }
+        .cursor-inner {
+            position: fixed;
+            width: 6px; height: 6px;
+            background: white;
+            border-radius: 50%;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            z-index: 10000;
+        }
+
+        /* --- 4. LAYOUT & GLASS CARD --- */
+        .slider-wrapper {
+            width: 100%; height: 100%;
+            display: flex; justify-content: center; align-items: center;
+            perspective: 1200px;
+        }
+
+        .slide {
+            position: absolute;
+            width: 90%; max-width: 1100px;
+            height: 85%; max-height: 720px;
+            opacity: 0;
+            transform: rotateX(8deg) scale(0.9) translateY(40px);
+            transition: all 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+            display: flex; justify-content: center;
+        }
+
+        .slide.active {
+            opacity: 1;
+            transform: rotateX(0) scale(1) translateY(0);
+            pointer-events: all;
+            z-index: 10;
+        }
+
+        .glass-card {
+            width: 100%; height: 100%;
+            background: var(--glass-bg);
+            backdrop-filter: blur(50px) saturate(160%);
+            -webkit-backdrop-filter: blur(50px) saturate(160%);
+            border: 1px solid var(--glass-border);
+            border-top: 1px solid rgba(255,255,255,0.12);
+            border-radius: 32px;
+            box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.6);
+            overflow: hidden;
+            display: flex; flex-direction: column;
+            position: relative;
+        }
+
+        .slide-content {
+            padding: 40px 60px;
+            overflow-y: auto;
+            height: 100%;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255,255,255,0.2) transparent;
+        }
+        .slide-content::-webkit-scrollbar { width: 4px; }
+        .slide-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+
+        /* --- 5. TYPOGRAPHY & ELEMENTS --- */
+        .tag {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.08);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        h1 {
+            font-size: clamp(2.5rem, 5vw, 4.2rem);
+            font-weight: 800;
+            line-height: 1.1;
+            background: linear-gradient(180deg, #ffffff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 25px;
+            letter-spacing: -1px;
+        }
+
+        h2 {
+            font-size: clamp(1.8rem, 3vw, 2.6rem);
+            margin-bottom: 30px;
+            color: #fff;
+            letter-spacing: -0.5px;
+        }
+
+        p {
+            font-size: 1.1rem;
+            line-height: 1.7;
+            color: var(--text-secondary);
+            margin-bottom: 25px;
+            max-width: 750px;
+        }
+
+        .source-box {
+            margin-top: 50px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            font-size: 0.8rem;
+            color: #52525b;
+            font-style: italic;
+        }
+        .source-box a { color: var(--accent-blue); text-decoration: none; margin-left: 5px; cursor: none; }
+        .source-box a:hover { text-decoration: underline; color: #60a5fa; }
+
+        /* --- 6. CHARTS & GRIDS --- */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; align-items: center; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px; }
+
+        /* Animation Classes */
+        .anim-item { opacity: 0; transform: translateY(20px); transition: all 0.7s ease; }
+        .slide.active .anim-item { opacity: 1; transform: translateY(0); }
+        .slide.active .anim-item:nth-child(1) { transition-delay: 0.1s; }
+        .slide.active .anim-item:nth-child(2) { transition-delay: 0.2s; }
+        .slide.active .anim-item:nth-child(3) { transition-delay: 0.3s; }
+        .slide.active .anim-item:nth-child(4) { transition-delay: 0.4s; }
+
+        .feature-box {
+            background: linear-gradient(145deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%);
+            border: 1px solid rgba(255,255,255,0.08);
+            padding: 30px;
+            border-radius: 20px;
+            transition: transform 0.3s, background 0.3s;
+        }
+        .feature-box:hover { background: rgba(255,255,255,0.05); transform: translateY(-5px); border-color: rgba(255,255,255,0.15); }
+
+        /* SVG Charts */
+        .chart-svg { width: 100%; height: auto; max-height: 220px; overflow: visible; }
+        .bar-anim { transform-origin: bottom; transform: scaleY(0); transition: transform 1s ease-out 0.5s; }
+        .slide.active .bar-anim { transform: scaleY(1); }
+        .stroke-anim { stroke-dasharray: 1000; stroke-dashoffset: 1000; transition: stroke-dashoffset 2s ease-out 0.5s; }
+        .slide.active .stroke-anim { stroke-dashoffset: 0; }
+
+        /* Radical Candor Matrix */
+        .matrix-container {
+            display: grid;
+            grid-template-columns: 40px 1fr 1fr;
+            grid-template-rows: 1fr 1fr 40px;
+            gap: 15px;
+            height: 350px;
+        }
+        .matrix-quad {
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            padding: 15px; border-radius: 16px; text-align: center;
+            font-size: 0.95rem; font-weight: 700;
+            transition: all 0.3s;
+        }
+        .q-ruinous { background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.3); color: #fda4af; }
+        .q-manipulative { background: rgba(255, 255, 255, 0.05); border: 1px dashed rgba(255, 255, 255, 0.2); opacity: 0.7; color: #94a3b8; }
+        .q-obnoxious { background: rgba(244, 63, 94, 0.1); border: 1px dashed rgba(244, 63, 94, 0.2); opacity: 0.7; color: #fda4af; }
+        .q-radical { 
+            background: rgba(20, 184, 166, 0.15); border: 1px solid var(--accent-teal); 
+            box-shadow: 0 0 30px rgba(20, 184, 166, 0.15);
+            color: #fff;
+        }
+        .axis-label { writing-mode: vertical-rl; text-align: center; transform: rotate(180deg); color: #64748b; font-size: 0.75rem; font-weight: 600; letter-spacing: 1px;}
+        .axis-label-h { text-align: center; color: #64748b; font-size: 0.75rem; font-weight: 600; display: flex; align-items: center; justify-content: center; letter-spacing: 1px;}
+
+        /* Ticket / Play Slide */
+        .ticket-wrapper {
+            background: repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 10px, transparent 10px, transparent 20px);
+            border: 2px solid var(--accent-gold);
+            padding: 30px;
+            border-radius: 12px;
+            position: relative;
+            text-align: center;
+        }
+        .ticket-wrapper::before, .ticket-wrapper::after {
+            content: ''; position: absolute; top: 50%; width: 30px; height: 30px; background: var(--bg-dark); border-radius: 50%; transform: translateY(-50%);
+            border: 1px solid var(--accent-gold);
+        }
+        .ticket-wrapper::before { left: -16px; border-right-color: transparent; }
+        .ticket-wrapper::after { right: -16px; border-left-color: transparent; }
+
+        /* --- 7. CONTROLS --- */
+        .controls {
+            position: absolute; bottom: 35px; width: 100%;
+            display: flex; justify-content: space-between; padding: 0 60px;
+            z-index: 100; pointer-events: none;
+        }
+        .nav-btn {
+            pointer-events: all;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.15);
+            width: 56px; height: 56px; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            color: white; transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: none;
+        }
+        .nav-btn:hover { background: rgba(255,255,255,0.15); transform: scale(1.15); border-color: white; }
+        .nav-btn:disabled { opacity: 0.2; transform: scale(1); border-color: transparent; }
+
+        .progress-container {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 4px; background: rgba(255,255,255,0.05);
+        }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple), var(--accent-teal));
+            width: 0%;
+            transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.5);
+        }
+
+        /* --- MOBILE RESPONSIVE --- */
+        @media (max-width: 768px) {
+            .slide { width: 95%; height: 85%; }
+            .slide-content { padding: 30px 25px; }
+            h1 { font-size: 2.2rem; }
+            h2 { font-size: 1.6rem; }
+            .grid-2, .grid-3 { grid-template-columns: 1fr; gap: 20px; }
+            .controls { padding: 0 20px; bottom: 20px; }
+            .nav-btn { width: 45px; height: 45px; }
+            .cursor-outer, .cursor-inner { display: none; }
+            body, .nav-btn, a { cursor: auto; }
+            .matrix-container { height: auto; grid-template-rows: auto; grid-template-columns: 30px 1fr 1fr; }
+            .ticket-wrapper::before, .ticket-wrapper::after { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="noise-overlay"></div>
+    <div class="aurora-bg"></div>
+    
+    <!-- Custom Cursor -->
+    <div class="cursor-outer"></div>
+    <div class="cursor-inner"></div>
+
+    <div class="slider-wrapper">
+
+        <!-- Slide 1: Intro -->
+        <div class="slide active" data-index="0">
+            <div class="glass-card">
+                <div class="slide-content" style="display: flex; flex-direction: column; justify-content: center; text-align: center;">
+                    <div class="anim-item"><span class="tag">Chuyên đề Lãnh đạo</span></div>
+                    <h1 class="anim-item">Nghệ thuật & Khoa học<br>về Phản hồi</h1>
+                    <p class="anim-item" style="margin: 20px auto; max-width: 650px; font-size: 1.2rem;">
+                        Chuyển hóa văn hóa doanh nghiệp bằng Khoa học Thần kinh, Tâm lý học Hành vi và dữ liệu thực chứng.
+                    </p>
+                    <div class="anim-item" style="margin-top: 50px; display: flex; justify-content: center; gap: 40px;">
+                        <div style="text-align: center;">
+                            <div style="font-size: 2rem; margin-bottom: 5px;">🧠</div>
+                            <span style="font-size: 0.8rem; color: #64748b;">Khoa học Thần kinh</span>
+                        </div>
+                        <div style="text-align: center;">
+                            <div style="font-size: 2rem; margin-bottom: 5px;">📊</div>
+                            <span style="font-size: 0.8rem; color: #64748b;">Dựa trên Dữ liệu</span>
+                        </div>
+                        <div style="text-align: center;">
+                            <div style="font-size: 2rem; margin-bottom: 5px;">🎭</div>
+                            <span style="font-size: 0.8rem; color: #64748b;">Nhập vai Thực hành</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 2: The Fallacy -->
+        <div class="slide" data-index="1">
+            <div class="glass-card">
+                <div class="slide-content">
+                    <span class="tag">01. Bối cảnh</span>
+                    <h2 class="anim-item">Nghịch lý của Phản hồi</h2>
+                    
+                    <div class="grid-2">
+                        <div class="anim-item">
+                            <p>Tại sao hầu hết các buổi Đánh giá Hiệu suất đều thất bại? Dữ liệu cho thấy việc tập trung vào "sửa lỗi" thường kích hoạt cơ chế phòng vệ thay vì học hỏi.</p>
+                            <div class="feature-box" style="border-left: 3px solid var(--accent-rose);">
+                                <strong style="color: var(--accent-rose);">Hiệu ứng Đánh giá Chủ quan</strong>
+                                <p style="font-size: 0.9rem; margin-top: 10px; color: #cbd5e1;">
+                                    "Hơn 50% đánh giá của bạn về người khác thực chất phản ánh tính cách của chính BẠN, không phải năng lực của HỌ."
+                                </p>
+                            </div>
+                        </div>
+                        <div class="anim-item" style="display: flex; justify-content: center; align-items: center; flex-direction: column;">
+                            <!-- Visual: Conflicting Arrows -->
+                            <svg class="chart-svg" viewBox="0 0 220 150">
+                                <defs>
+                                    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                                      <polygon points="0 0, 10 3.5, 0 7" fill="#f43f5e" />
+                                    </marker>
+                                </defs>
+                                <text x="20" y="65" fill="#fff" font-size="12">Ý định (Intention)</text>
+                                <path d="M20,80 L90,80" stroke="#fff" stroke-width="2" />
+                                
+                                <text x="130" y="65" fill="#f43f5e" font-size="12">Tác động (Impact)</text>
+                                <path d="M200,80 L130,80" stroke="#f43f5e" stroke-width="2" marker-end="url(#arrowhead)" class="stroke-anim"/>
+                                
+                                <text x="110" y="85" text-anchor="middle" fill="#fff" font-size="30" dy="10">💥</text>
+                                <text x="110" y="125" text-anchor="middle" fill="#94a3b8" font-size="11">Bất hòa nhận thức (Cognitive Dissonance)</text>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="source-box anim-item">
+                        Nguồn: <a href="#">Marcus Buckingham, Harvard Business Review (HBR)</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 3: Neuroscience (SCARF) -->
+        <div class="slide" data-index="2">
+            <div class="glass-card">
+                <div class="slide-content">
+                    <span class="tag">02. Khoa học Thần kinh</span>
+                    <h2 class="anim-item">Bộ não & Nỗi đau Xã hội</h2>
+                    
+                    <div class="grid-2">
+                        <div class="anim-item">
+                            <p>Khi bị chỉ trích, não bộ kích hoạt vùng xử lý nỗi đau (dACC) giống như khi bị đánh đập thể xác. Hiện tượng <strong>"Cướp quyền hạch hạnh nhân" (Amygdala Hijack)</strong> xảy ra, khiến IQ giảm tạm thời.</p>
+                            <ul style="list-style: none; margin-top: 15px; font-size: 0.95rem; color: #cbd5e1;">
+                                <li style="margin-bottom: 8px; display: flex; align-items: center; gap: 10px;">👑 <strong>Status:</strong> Địa vị bị đe dọa.</li>
+                                <li style="margin-bottom: 8px; display: flex; align-items: center; gap: 10px;">🔮 <strong>Certainty:</strong> Sự bất định về tương lai.</li>
+                                <li style="margin-bottom: 8px; display: flex; align-items: center; gap: 10px;">🗽 <strong>Autonomy:</strong> Mất quyền tự chủ.</li>
+                            </ul>
+                        </div>
+                        <div class="anim-item feature-box" style="background: rgba(0,0,0,0.3);">
+                            <h3 style="color: var(--accent-blue); margin-bottom: 15px; font-size: 1rem; text-align: center;">Phản ứng Sinh hóa Não bộ</h3>
+                            <!-- Simple Bar Chart SVG -->
+                            <svg class="chart-svg" viewBox="0 0 200 130">
+                                <!-- Negative Feedback -->
+                                <rect x="40" y="110" width="30" height="0" fill="#f43f5e" class="bar-anim" style="height: 90px; y: 20px;">
+                                    <animate attributeName="height" from="0" to="90" dur="1s" fill="freeze" />
+                                    <animate attributeName="y" from="110" to="20" dur="1s" fill="freeze" />
+                                </rect>
+                                <text x="55" y="125" text-anchor="middle" fill="#94a3b8" font-size="9">Phê bình</text>
+                                <text x="55" y="15" text-anchor="middle" fill="#f43f5e" font-size="11" font-weight="bold">Cortisol</text>
+                                <text x="55" y="60" text-anchor="middle" fill="#fff" font-size="8" opacity="0.8">Phòng thủ</text>
+                                
+                                <!-- Positive Feedback -->
+                                <rect x="130" y="110" width="30" height="0" fill="#3b82f6" class="bar-anim" style="height: 60px; y: 50px; transition-delay: 0.2s;">
+                                     <animate attributeName="height" from="0" to="60" dur="1s" begin="0.2s" fill="freeze" />
+                                     <animate attributeName="y" from="110" to="50" dur="1s" begin="0.2s" fill="freeze" />
+                                </rect>
+                                <text x="145" y="125" text-anchor="middle" fill="#94a3b8" font-size="9">Ghi nhận</text>
+                                <text x="145" y="45" text-anchor="middle" fill="#3b82f6" font-size="11" font-weight="bold">Dopamine</text>
+                                <text x="145" y="80" text-anchor="middle" fill="#fff" font-size="8" opacity="0.8">Sáng tạo</text>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="source-box anim-item">
+                        Nguồn: <a href="#">David Rock, NeuroLeadership Institute (Mô hình SCARF)</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 4: Psychological Safety -->
+        <div class="slide" data-index="3">
+            <div class="glass-card">
+                <div class="slide-content">
+                    <span class="tag">03. Tiền đề</span>
+                    <h2 class="anim-item">An toàn Tâm lý (Psychological Safety)</h2>
+                    <p class="anim-item">Không có sự an toàn, phản hồi chỉ là công cụ gây hấn. Đây là niềm tin rằng thành viên sẽ không bị trừng phạt hay chế giễu khi mắc lỗi.</p>
+
+                    <div class="grid-2 anim-item">
+                        <div class="feature-box">
+                            <h3 style="color: var(--accent-purple); font-size: 1.1rem; margin-bottom: 10px;">Dự án Aristotle của Google</h3>
+                            <p style="font-size: 0.9rem; color: #cbd5e1;">
+                                Nghiên cứu 180 nhóm tại Google: <strong>An toàn tâm lý</strong> là yếu tố số #1 tạo nên nhóm hiệu suất cao (High-performing team), quan trọng hơn cả IQ hay kỹ năng cá nhân.
+                            </p>
+                        </div>
+                        
+                        <!-- Chart: Learning Zone -->
+                        <div style="position: relative; height: 200px; border-left: 2px solid #333; border-bottom: 2px solid #333; margin-top: 10px;">
+                            <div style="position: absolute; bottom: -25px; left: 0; width: 100%; text-align: center; font-size: 0.75rem; color: #64748b;">An toàn Tâm lý ➔</div>
+                            <div style="position: absolute; left: -40px; top: 50%; transform: rotate(-90deg) translateX(50%); font-size: 0.75rem; color: #64748b;">Tiêu chuẩn & Trách nhiệm ➔</div>
+
+                            <div class="anim-item" style="position: absolute; top: 10px; right: 10px; background: rgba(20, 184, 166, 0.2); padding: 15px; border-radius: 12px; border: 1px solid var(--accent-teal); width: 45%;">
+                                <strong style="color: var(--accent-teal); font-size: 0.9rem;">Vùng Học tập</strong>
+                                <div style="font-size: 0.7rem; margin-top: 5px; color: #ccfbf1;">Hiệu suất cao<br>Hợp tác tốt</div>
+                            </div>
+                            
+                            <div class="anim-item" style="position: absolute; top: 10px; left: 10px; width: 40%; color: #94a3b8; font-size: 0.8rem; text-align: center; border: 1px dashed #444; padding: 10px; border-radius: 8px;">Vùng Lo âu</div>
+                            <div class="anim-item" style="position: absolute; bottom: 10px; right: 10px; width: 45%; color: #94a3b8; font-size: 0.8rem; text-align: center; border: 1px dashed #444; padding: 10px; border-radius: 8px;">Vùng An toàn</div>
+                            <div class="anim-item" style="position: absolute; bottom: 10px; left: 10px; width: 40%; color: #555; font-size: 0.8rem; text-align: center;">Vùng Thờ ơ</div>
+                        </div>
+                    </div>
+                    <div class="source-box anim-item">
+                        Nguồn: <a href="#">Giáo sư Amy Edmondson, Harvard Business School</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 5: Radical Candor -->
+        <div class="slide" data-index="4">
+            <div class="glass-card">
+                <div class="slide-content">
+                    <span class="tag">04. Khung tư duy</span>
+                    <h2 class="anim-item">Thẳng thắn Tột cùng (Radical Candor)</h2>
+                    <p class="anim-item">Phản hồi hiệu quả nằm ở giao điểm của sự "Quan tâm Cá nhân" và "Thách thức Trực diện".</p>
+
+                    <div class="matrix-container anim-item">
+                        <div class="axis-label">Quan tâm Cá nhân (Care) ➔</div>
+                        
+                        <!-- Top Left -->
+                        <div class="matrix-quad q-ruinous">
+                            Thấu cảm Hủy hoại
+                            <br><span style="font-size:0.75rem; font-weight:normal; margin-top:5px; color: #fff;">(Ruinous Empathy)</span>
+                            <span style="font-size: 0.65rem; font-weight: normal; color: #ddd; margin-top: 3px;">"Sợ làm mếch lòng"</span>
+                        </div>
+                        
+                        <!-- Top Right -->
+                        <div class="matrix-quad q-radical">
+                            🌟 THẲNG THẮN TỘT CÙNG
+                            <br><span style="font-size:0.75rem; font-weight:normal; margin-top:5px;">(Radical Candor)</span>
+                            <span style="font-size: 0.65rem; font-weight: normal; color: #ccfbf1; margin-top: 3px;">"Rõ ràng là tử tế"</span>
+                        </div>
+                        
+                        <div class="axis-label"></div>
+                        
+                        <!-- Bottom Left -->
+                        <div class="matrix-quad q-manipulative">
+                            Giả dối Thao túng
+                            <br><span style="font-size:0.75rem; font-weight:normal; margin-top:5px;">(Manipulative Insincerity)</span>
+                            <span style="font-size: 0.65rem; font-weight: normal; color: #94a3b8; margin-top: 3px;">"Im lặng để an thân"</span>
+                        </div>
+                        
+                        <!-- Bottom Right -->
+                        <div class="matrix-quad q-obnoxious">
+                            Tấn công Thô lỗ
+                            <br><span style="font-size:0.75rem; font-weight:normal; margin-top:5px; color: #fff;">(Obnoxious Aggression)</span>
+                            <span style="font-size: 0.65rem; font-weight: normal; color: #ddd; margin-top: 3px;">"Nói thẳng không nể nang"</span>
+                        </div>
+
+                        <div class="axis-label-h"></div>
+                        <div class="axis-label-h">Thách thức Trực diện (Challenge) ➔</div>
+                        <div class="axis-label-h"></div>
+                    </div>
+
+                    <div class="source-box anim-item">
+                        Nguồn: <a href="#">Kim Scott, Radical Candor Inc.</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 6: Business Data -->
+        <div class="slide" data-index="5">
+            <div class="glass-card">
+                <div class="slide-content">
+                    <span class="tag">05. Tác động Kinh doanh</span>
+                    <h2 class="anim-item">Sức mạnh của Dữ liệu</h2>
+                    
+                    <div class="grid-3 anim-item">
+                        <!-- Stat 1 -->
+                        <div class="feature-box" style="text-align: center;">
+                            <div style="font-size: 2.2rem; font-weight: 800; color: var(--accent-blue);">14.9%</div>
+                            <div style="font-size: 0.75rem; color: #94a3b8; margin-bottom: 10px; text-transform: uppercase;">📉 Tỷ lệ Nghỉ việc</div>
+                            <p style="font-size: 0.8rem; line-height: 1.4; color: #cbd5e1;">Tỷ lệ nghỉ việc giảm mạnh ở các tổ chức duy trì văn hóa phản hồi liên tục.</p>
+                        </div>
+
+                        <!-- Stat 2 -->
+                        <div class="feature-box" style="text-align: center;">
+                            <div style="font-size: 2.2rem; font-weight: 800; color: var(--accent-teal);">3:1</div>
+                            <div style="font-size: 0.75rem; color: #94a3b8; margin-bottom: 10px; text-transform: uppercase;">⚖️ Tỷ lệ Losada</div>
+                            <p style="font-size: 0.8rem; line-height: 1.4; color: #cbd5e1;">Tỷ lệ tối thiểu giữa Phản hồi Tích cực/Tiêu cực để duy trì hiệu suất cao.</p>
+                        </div>
+
+                        <!-- Stat 3 -->
+                        <div class="feature-box" style="text-align: center;">
+                            <div style="font-size: 2.2rem; font-weight: 800; color: var(--accent-purple);">2x</div>
+                            <div style="font-size: 0.75rem; color: #94a3b8; margin-bottom: 10px; text-transform: uppercase;">💰 Lợi nhuận</div>
+                            <p style="font-size: 0.8rem; line-height: 1.4; color: #cbd5e1;">Các công ty quản trị hiệu suất tốt có khả năng sinh lời gấp đôi đối thủ.</p>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 35px;" class="anim-item">
+                        <svg class="chart-svg" viewBox="0 0 400 60">
+                            <line x1="0" y1="50" x2="400" y2="50" stroke="#333" stroke-width="1" />
+                            <path d="M0,50 Q50,50 100,40 T200,35 T300,15 T400,5" fill="none" stroke="var(--accent-teal)" stroke-width="3" stroke-linecap="round" class="stroke-anim"/>
+                            <circle cx="0" cy="50" r="3" fill="#fff" />
+                            <circle cx="100" cy="40" r="3" fill="#fff" />
+                            <circle cx="200" cy="35" r="3" fill="#fff" />
+                            <circle cx="300" cy="15" r="3" fill="#fff" />
+                            <circle cx="400" cy="5" r="3" fill="#fff" />
+                        </svg>
+                        <p style="text-align: center; font-size: 0.75rem; color: #64748b; margin-top: 5px;">Biểu đồ tăng trưởng năng lực nhân viên qua các kỳ Đánh giá</p>
+                    </div>
+
+                    <div class="source-box anim-item">
+                        Nguồn: <a href="#">Gallup State of the Global Workplace</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 7: SBI Model -->
+        <div class="slide" data-index="6">
+            <div class="glass-card">
+                <div class="slide-content">
+                    <span class="tag">06. Công cụ Thực chiến</span>
+                    <h2 class="anim-item">Mô hình SBI: Loại bỏ Phán xét</h2>
+                    <p class="anim-item">Chuyển ngôn ngữ từ "Tính từ" (Cảm tính) sang "Động từ & Danh từ" (Dữ liệu) để giảm Cortisol.</p>
+
+                    <div class="anim-item" style="display: flex; gap: 15px; flex-direction: column;">
+                        <!-- S -->
+                        <div style="display: flex; align-items: flex-start; gap: 20px; background: rgba(59, 130, 246, 0.08); padding: 20px; border-radius: 12px; border-left: 4px solid var(--accent-blue);">
+                            <div style="font-size: 1.8rem; font-weight: 800; color: var(--accent-blue); width: 40px; line-height: 1;">S</div>
+                            <div>
+                                <strong style="color: white; font-size: 1.1rem;">Bối cảnh (Situation)</strong>
+                                <p style="font-size: 0.9rem; margin: 5px 0 0 0; color: #cbd5e1;">Nơi chốn, thời gian cụ thể. Neo tư duy vào một sự kiện có thật.</p>
+                                <em style="font-size: 0.85rem; color: #64748b;">"Trong cuộc họp sáng thứ Hai..." (Không nói: "Dạo gần đây...")</em>
+                            </div>
+                        </div>
+
+                        <!-- B -->
+                        <div style="display: flex; align-items: flex-start; gap: 20px; background: rgba(139, 92, 246, 0.08); padding: 20px; border-radius: 12px; border-left: 4px solid var(--accent-purple);">
+                            <div style="font-size: 1.8rem; font-weight: 800; color: var(--accent-purple); width: 40px; line-height: 1;">B</div>
+                            <div>
+                                <strong style="color: white; font-size: 1.1rem;">Hành vi (Behavior)</strong>
+                                <p style="font-size: 0.9rem; margin: 5px 0 0 0; color: #cbd5e1;">Những gì camera quay lại được (mắt thấy, tai nghe). Không suy diễn động cơ.</p>
+                                <em style="font-size: 0.85rem; color: #64748b;">"Bạn ngắt lời khách hàng 2 lần khi họ đang nói về giá." (Không nói: "Bạn thô lỗ")</em>
+                            </div>
+                        </div>
+
+                        <!-- I -->
+                        <div style="display: flex; align-items: flex-start; gap: 20px; background: rgba(20, 184, 166, 0.08); padding: 20px; border-radius: 12px; border-left: 4px solid var(--accent-teal);">
+                            <div style="font-size: 1.8rem; font-weight: 800; color: var(--accent-teal); width: 40px; line-height: 1;">I</div>
+                            <div>
+                                <strong style="color: white; font-size: 1.1rem;">Tác động (Impact)</strong>
+                                <p style="font-size: 0.9rem; margin: 5px 0 0 0; color: #cbd5e1;">Hệ quả lên công việc, đội nhóm hoặc cảm xúc. Đây là phần "Chủ quan" duy nhất được phép.</p>
+                                <em style="font-size: 0.85rem; color: #64748b;">"...điều đó làm khách hàng im lặng và buổi họp bị bế tắc."</em>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="source-box anim-item">
+                        Nguồn: <a href="#">Center for Creative Leadership (CCL)</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 8: Feedforward -->
+        <div class="slide" data-index="7">
+            <div class="glass-card">
+                <div class="slide-content">
+                    <span class="tag">07. Tư duy mới</span>
+                    <h2 class="anim-item">Feedforward > Feedback</h2>
+                    
+                    <div class="grid-2 anim-item">
+                        <div style="padding: 25px; border: 1px dashed #444; border-radius: 20px; opacity: 0.6;">
+                            <h3 style="color: #94a3b8; font-size: 1.2rem; margin-bottom: 15px;">Feedback (Quá khứ)</h3>
+                            <ul style="list-style: none;">
+                                <li style="margin-bottom: 12px;">❌ Không thể thay đổi được</li>
+                                <li style="margin-bottom: 12px;">❌ Tập trung vào phán xét/xếp loại</li>
+                                <li>❌ Kích hoạt "Tư duy Cố định" (Fixed Mindset)</li>
+                            </ul>
+                        </div>
+
+                        <div style="padding: 25px; border: 1px solid var(--accent-teal); background: rgba(20, 184, 166, 0.08); border-radius: 20px; box-shadow: 0 10px 40px rgba(20, 184, 166, 0.05);">
+                            <h3 style="color: var(--accent-teal); font-size: 1.2rem; margin-bottom: 15px;">Feedforward (Tương lai)</h3>
+                            <ul style="list-style: none;">
+                                <li style="margin-bottom: 12px;">✅ Tập trung giải pháp tương lai</li>
+                                <li style="margin-bottom: 12px;">✅ Tập trung vào phát triển</li>
+                                <li>✅ Kích thích "Tư duy Phát triển" (Growth Mindset)</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="anim-item feature-box" style="margin-top: 40px; text-align: center; border-color: rgba(255,255,255,0.15);">
+                        <p style="font-size: 1.3rem; font-style: italic; color: #fff; font-family: serif;">
+                            "We can change the future. We cannot change the past."
+                        </p>
+                        <span style="font-size: 0.9rem; color: var(--accent-blue); font-weight: 600;">— Marshall Goldsmith</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 9: Role Play Introduction (New Slide) -->
+        <div class="slide" data-index="8">
+            <div class="glass-card" style="justify-content: center; align-items: center;">
+                <div class="slide-content" style="display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 800px; text-align: center;">
+                    
+                    <div class="anim-item ticket-wrapper">
+                        <span class="tag" style="background: var(--accent-gold); color: black; border: none; font-weight: 800;">THỰC CHIẾN</span>
+                        <h2 style="margin-bottom: 15px; font-size: 2.5rem; color: var(--accent-gold); text-shadow: 0 0 20px rgba(245, 158, 11, 0.3);">VỞ KỊCH MÔ PHỎNG</h2>
+                        <h3 style="font-size: 1.5rem; color: white; margin-bottom: 20px;">"Nhân sự Giỏi nhưng Độc hại"</h3>
+                        <p style="color: #cbd5e1; max-width: 500px; margin: 0 auto 30px auto;">
+                            Tình huống: Một nhân viên kỹ thuật xuất sắc (Top Performer) nhưng thường xuyên coi thường đồng nghiệp và từ chối hợp tác.
+                        </p>
+                        
+                        <div style="display: flex; justify-content: center; gap: 20px; font-size: 0.9rem; color: #94a3b8;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span style="display: block; width: 10px; height: 10px; background: var(--accent-rose); border-radius: 50%;"></span>
+                                Vai Quản lý
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span style="display: block; width: 10px; height: 10px; background: var(--accent-blue); border-radius: 50%;"></span>
+                                Vai Nhân viên
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span style="display: block; width: 10px; height: 10px; background: #fff; border-radius: 50%;"></span>
+                                Quan sát viên
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="anim-item" style="margin-top: 40px; animation-delay: 0.5s;">
+                        <button style="padding: 15px 40px; background: #fff; color: #000; border: none; border-radius: 30px; font-weight: bold; font-size: 1rem; cursor: none; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                            Bắt đầu Mô phỏng ➔
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Bar (Global) -->
+        <div class="progress-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <button class="nav-btn" id="prevBtn" disabled>
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+        <button class="nav-btn" id="nextBtn">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+    </div>
+
+    <script>
+        // --- LOGIC ---
+        const slides = document.querySelectorAll('.slide');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const progressBar = document.getElementById('progressBar');
+        const cursorOuter = document.querySelector('.cursor-outer');
+        const cursorInner = document.querySelector('.cursor-inner');
+        
+        let currentIndex = 0;
+        const totalSlides = slides.length;
+
+        // Update UI Function
+        function updateSlider(index) {
+            slides.forEach((slide, i) => {
+                slide.classList.remove('active');
+                if (i === index) {
+                    slide.classList.add('active');
+                    // Reset animations
+                    const anims = slide.querySelectorAll('.stroke-anim, .bar-anim');
+                    anims.forEach(el => {
+                        el.style.animation = 'none';
+                        el.offsetHeight; /* trigger reflow */
+                        el.style.animation = null; 
+                    });
+                }
+            });
+
+            // Update Progress Bar
+            const progress = ((index + 1) / totalSlides) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            // Button State
+            prevBtn.disabled = index === 0;
+            nextBtn.disabled = index === totalSlides - 1;
+            prevBtn.style.opacity = index === 0 ? '0.3' : '1';
+            nextBtn.style.opacity = index === totalSlides - 1 ? '0.3' : '1';
+        }
+
+        // Navigation Events
+        nextBtn.addEventListener('click', () => {
+            if (currentIndex < totalSlides - 1) {
+                currentIndex++;
+                updateSlider(currentIndex);
+            }
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (currentIndex > 0) {
+                currentIndex--;
+                updateSlider(currentIndex);
+            }
+        });
+
+        // Keyboard Nav
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' && currentIndex < totalSlides - 1) {
+                currentIndex++;
+                updateSlider(currentIndex);
+            }
+            if (e.key === 'ArrowLeft' && currentIndex > 0) {
+                currentIndex--;
+                updateSlider(currentIndex);
+            }
+        });
+
+        // Custom Cursor Logic
+        document.addEventListener('mousemove', (e) => {
+            cursorInner.style.left = e.clientX + 'px';
+            cursorInner.style.top = e.clientY + 'px';
+            
+            setTimeout(() => {
+                cursorOuter.style.left = e.clientX + 'px';
+                cursorOuter.style.top = e.clientY + 'px';
+            }, 60);
+        });
+
+        // Hover Effects
+        const interactables = document.querySelectorAll('button, a, .feature-box, .ticket-wrapper');
+        interactables.forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                cursorOuter.style.width = '70px';
+                cursorOuter.style.height = '70px';
+                cursorOuter.style.background = 'rgba(255,255,255,0.05)';
+                cursorOuter.style.mixBlendMode = 'normal';
+                cursorOuter.style.borderColor = 'rgba(255,255,255,0.8)';
+            });
+            el.addEventListener('mouseleave', () => {
+                cursorOuter.style.width = '40px';
+                cursorOuter.style.height = '40px';
+                cursorOuter.style.background = 'transparent';
+                cursorOuter.style.mixBlendMode = 'difference';
+                cursorOuter.style.borderColor = 'rgba(255,255,255,0.4)';
+            });
+        });
+
+        // Init
+        updateSlider(0);
+    </script>
+</body>
+</html>
+ 
+ 
